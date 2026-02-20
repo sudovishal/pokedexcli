@@ -16,6 +16,7 @@ type config struct {
 	nextUrl     string
 	previousUrl string
 	pokedex     map[string]Pokemon
+	history     []string
 }
 
 type LocationArea struct {
@@ -409,6 +410,11 @@ func getCommands(cfg *config, cache *pokecache.Cache, args ...string) map[string
 			description: "Opens your pokedex",
 			callback:    pokedexCommand,
 		},
+		"history": {
+			name:        "history",
+			description: "Displays command history",
+			callback:    historyCommand,
+		},
 	}
 }
 
@@ -626,13 +632,13 @@ func catchCommand(cfg *config, cache *pokecache.Cache, args ...string) error {
 	// Higher experience = harder to catch
 	// Formula: 100 - (baseExperience / 2)
 	// This gives reasonable odds (lower exp = easier catch)
-	catchChance := 100 - (pokemon.BaseExperience / 2)
-	if catchChance < 5 {
-		catchChance = 5 // At least 5% chance
-	}
-	if catchChance > 95 {
-		catchChance = 95 // Max 95% chance
-	}
+	catchChance := min(
+		// At least 5% chance
+		max(100-(pokemon.BaseExperience/2),
+
+			5),
+		// Max 95% chance
+		95)
 
 	// Generate random number 0-99
 	// If random < catchChance, Pokemon is caught
@@ -689,6 +695,17 @@ func pokedexCommand(cfg *config, cache *pokecache.Cache, args ...string) error {
 
 	for _, pokemon := range cfg.pokedex {
 		fmt.Printf("- %s\n", pokemon.Name)
+	}
+	return nil
+}
+
+func historyCommand(cfg *config, cache *pokecache.Cache, args ...string) error {
+	if len(cfg.history) == 0 {
+		fmt.Println("No command history.")
+		return nil
+	}
+	for i, cmd := range cfg.history {
+		fmt.Printf("%d: %s\n", i+1, cmd)
 	}
 	return nil
 }
